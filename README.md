@@ -147,3 +147,9 @@ If MongoDB is not running on your device when launching, the application is desi
 * The Express server remains online instead of crashing.
 * The frontend feed will load safely using default mock categories.
 * A clear notification banner will guide you to start the MongoDB database service to continue publishing posts or registering accounts.
+
+
+
+
+
+okkkkkkk ............
