@@ -51,7 +51,7 @@ const AdminPanel = () => {
   const fetchPosts = async () => {
     try {
       const res = await axios.get('/api/posts');
-      setPostsList(res.data);
+      setPostsList(res.data.posts || res.data);
     } catch (err) {
       console.error(err);
       setError('Error loading posts list.');

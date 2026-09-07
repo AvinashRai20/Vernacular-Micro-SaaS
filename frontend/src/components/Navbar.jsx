@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
   LogOut, 
   LogIn, 
   UserPlus, 
-  LayoutDashboard, 
   ShieldAlert, 
   User, 
   PenSquare,
-  Globe
+  Globe,
+  Bell,
+  Moon,
+  Sun
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -17,6 +20,26 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [darkMode, setDarkMode] = useState(localStorage.getItem('theme') === 'dark');
+
+  useEffect(() => {
+    document.body.classList.toggle('dark-mode', darkMode);
+    localStorage.setItem('theme', darkMode ? 'dark' : 'light');
+  }, [darkMode]);
+
+  useEffect(() => {
+    if (user) axios.get('/api/notifications').then(res => setNotifications(res.data)).catch(() => {});
+  }, [user]);
+
+  const markNotificationsRead = async () => {
+    setNotificationsOpen(!notificationsOpen);
+    if (!notificationsOpen && notifications.some(item => !item.read)) {
+      await axios.patch('/api/notifications/read-all').catch(() => {});
+      setNotifications(previous => previous.map(item => ({ ...item, read: true })));
+    }
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -41,7 +64,10 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Actions */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
+          <button onClick={() => setDarkMode(previous => !previous)} className="rounded-lg p-2 text-dark-muted hover:bg-dark-card hover:text-brand-primary" title="Toggle dark and light mode">
+            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
           <Link 
             to="/" 
             className={`text-sm font-medium transition-colors hover:text-brand-primary ${
@@ -86,6 +112,17 @@ const Navbar = () => {
 
           {/* User Account Controls */}
           {user ? (
+            <>
+            <div className="relative">
+              <button onClick={markNotificationsRead} className="relative rounded-lg p-2 text-dark-muted hover:bg-dark-card hover:text-brand-primary" title="Notifications">
+                <Bell className="h-4 w-4" />
+                {notifications.some(item => !item.read) && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-brand-secondary" />}
+              </button>
+              {notificationsOpen && <div className="absolute right-0 mt-3 w-72 glass rounded-2xl p-3 shadow-2xl z-20">
+                <p className="border-b border-dark-border/40 px-2 pb-2 text-sm font-semibold text-dark-text">Notifications</p>
+                {notifications.length === 0 ? <p className="p-3 text-xs text-dark-muted">No notifications yet.</p> : notifications.slice(0, 8).map(item => <p key={item._id} className={`p-2 text-xs ${item.read ? 'text-dark-muted' : 'font-semibold text-dark-text'}`}>{item.message}</p>)}
+              </div>}
+            </div>
             <div className="relative">
               <button 
                 onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -140,6 +177,7 @@ const Navbar = () => {
                 </>
               )}
             </div>
+            </>
           ) : (
             <div className="flex items-center gap-3">
               <Link 

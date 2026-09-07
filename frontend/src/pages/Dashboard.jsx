@@ -22,7 +22,10 @@ const Dashboard = () => {
 
   const [stats, setStats] = useState({
     postCount: 0,
-    recentPosts: []
+    recentPosts: [],
+    savedPosts: [],
+    viewedPosts: [],
+    recommendations: []
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -30,9 +33,17 @@ const Dashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const res = await axios.get('/api/users/profile');
+      const [savedRes, historyRes, recommendationsRes] = await Promise.all([
+        axios.get('/api/posts/saved/list'),
+        axios.get('/api/posts/history/list'),
+        axios.get('/api/posts/recommendations/list')
+      ]);
       setStats({
         postCount: res.data.postCount,
-        recentPosts: res.data.recentPosts
+        recentPosts: res.data.recentPosts,
+        savedPosts: savedRes.data,
+        viewedPosts: historyRes.data,
+        recommendations: recommendationsRes.data
       });
     } catch (err) {
       console.error('Error fetching dashboard:', err);
@@ -272,6 +283,24 @@ const Dashboard = () => {
             </div>
           </div>
 
+        </section>
+
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="glass rounded-3xl p-5 border border-dark-border/40">
+            <h3 className="font-outfit font-bold text-lg text-dark-text">My Saved Content</h3>
+            <p className="mt-1 text-sm text-dark-muted">{stats.savedPosts.length} bookmarked posts</p>
+            <Link to="/?sort=popular" className="mt-4 inline-block text-sm font-semibold text-brand-primary hover:underline">Browse saved topics</Link>
+          </div>
+          <div className="glass rounded-3xl p-5 border border-dark-border/40">
+            <h3 className="font-outfit font-bold text-lg text-dark-text">View History</h3>
+            <p className="mt-1 text-sm text-dark-muted">{stats.viewedPosts.length} recently viewed posts</p>
+            <Link to="/" className="mt-4 inline-block text-sm font-semibold text-brand-primary hover:underline">Return to feed</Link>
+          </div>
+          <div className="glass rounded-3xl p-5 border border-dark-border/40">
+            <h3 className="font-outfit font-bold text-lg text-dark-text">For You</h3>
+            <p className="mt-1 text-sm text-dark-muted">{stats.recommendations.length} recommendations based on your activity</p>
+            <Link to="/" className="mt-4 inline-block text-sm font-semibold text-brand-primary hover:underline">Explore recommendations</Link>
+          </div>
         </section>
 
       </main>

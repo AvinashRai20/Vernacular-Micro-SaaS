@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
@@ -6,7 +6,7 @@ import SearchBar from '../components/SearchBar';
 import PostCard from '../components/PostCard';
 import Footer from '../components/Footer';
 import { useAuth } from '../context/AuthContext';
-import { Globe, AlertCircle, FilePlus } from 'lucide-react';
+import { AlertCircle, FilePlus, SlidersHorizontal, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const Home = () => {
@@ -20,6 +20,9 @@ const Home = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState('');
+  const [sort, setSort] = useState('recent');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
 
   // Fetch categories
   useEffect(() => {
@@ -40,13 +43,14 @@ const Home = () => {
       setLoading(true);
       setError('');
       try {
-        const params = {};
+        const params = { sort, page, limit: 12 };
         if (searchQuery) params.search = searchQuery;
         if (selectedCategory) params.category = selectedCategory;
         if (selectedLanguage) params.language = selectedLanguage;
 
         const res = await axios.get('/api/posts', { params });
-        setPosts(res.data);
+        setPosts(previous => page === 1 ? (res.data.posts || res.data) : [...previous, ...(res.data.posts || res.data)]);
+        setPages(res.data.pages || 1);
       } catch (err) {
         console.error('Error fetching posts:', err);
         setError('Could not load posts. Please try again later.');
@@ -61,7 +65,29 @@ const Home = () => {
     }, 300);
 
     return () => clearTimeout(delayDebounce);
-  }, [searchQuery, selectedCategory, selectedLanguage]);
+  }, [searchQuery, selectedCategory, selectedLanguage, sort, page]);
+
+  const updateSearchQuery = value => {
+    setPage(1);
+    setSearchQuery(value);
+  };
+
+  const updateCategory = value => {
+    setPage(1);
+    setSelectedCategory(value);
+  };
+
+  const updateLanguage = value => {
+    setPage(1);
+    setSelectedLanguage(value);
+  };
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('');
+    setSelectedLanguage('');
+    setSort('recent');
+  };
 
   // Handle post deletion
   const handleDeletePost = async (postId) => {
@@ -97,7 +123,7 @@ const Home = () => {
           </div>
 
           <div className="w-full md:w-auto">
-            <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+            <SearchBar searchQuery={searchQuery} setSearchQuery={updateSearchQuery} />
           </div>
         </section>
 
@@ -108,9 +134,9 @@ const Home = () => {
           <Sidebar 
             categories={categories}
             selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
+            setSelectedCategory={updateCategory}
             selectedLanguage={selectedLanguage}
-            setSelectedLanguage={setSelectedLanguage}
+            setSelectedLanguage={updateLanguage}
           />
 
           {/* Posts Feed */}
@@ -135,8 +161,19 @@ const Home = () => {
                     Search: "{searchQuery}"
                   </span>
                 )}
+                <button onClick={clearFilters} className="flex items-center gap-1 text-brand-secondary hover:underline"><X className="h-3 w-3" /> Clear all</button>
               </div>
             )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-dark-muted"><SlidersHorizontal className="h-4 w-4" /> Discover</div>
+              <select value={sort} onChange={event => { setPage(1); setSort(event.target.value); }} className="glass-input rounded-xl px-3 py-2 text-xs font-semibold text-dark-text">
+                <option value="recent">Recently added</option>
+                <option value="trending">Trending</option>
+                <option value="popular">Popular</option>
+                <option value="featured">Featured</option>
+              </select>
+            </div>
 
             {/* Posts Grid / State */}
             {loading ? (
@@ -203,6 +240,12 @@ const Home = () => {
                   />
                 ))}
               </div>
+            )}
+
+            {!loading && !error && posts.length > 0 && page < pages && (
+              <button onClick={() => setPage(previous => previous + 1)} className="self-center rounded-xl border border-dark-border bg-dark-card px-5 py-2.5 text-sm font-semibold text-dark-text hover:border-brand-primary hover:text-brand-primary">
+                Load more posts
+              </button>
             )}
 
           </div>
